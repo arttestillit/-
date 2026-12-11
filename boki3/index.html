@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>簿記3級 学習管理</title>
+<meta name="claude:search" content="日商簿記3級の試験日に向けた学習管理アプリ。テキストの章ごとの進捗、試験日から逆算した日別の学習計画、章ごとの要点解説、仕訳問題の復習カード（間隔反復）と間違いノート、学習時間の記録ができる。白地に黒と赤の新聞のような落ち着いたデザイン。勉強管理、資格学習トラッカー、単語帳アプリに近い。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mute:light-dark(#5a6268,#9fb0b9);
+--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#7fb6d0);--pan:light-dark(#e3ecf0,#1a2830);
+--rule:light-dark(#d5dde1,#2b3b44);--ok:light-dark(#1f7a4d,#5fcf95);--warn:light-dark(#b35c00,#ffb15c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif JP",serif;font-weight:700;line-height:1.15;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:8px}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:6px solid var(--ink);padding-bottom:0}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;padding:4px 12px;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:end;margin-top:14px}
+.big{font-family:"Source Serif 4","Noto Serif JP",serif;font-size:clamp(36px,6vw,56px);line-height:1.05;font-weight:700}
+.big b{color:var(--red);font-size:1.5em}
+.sub{color:var(--mute);margin-top:6px}
+.meter{background:var(--pan);height:14px;position:relative}
+.meter i{display:block;height:100%;background:var(--slate)}
+.meter.r i{background:var(--red)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-bottom:4px}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:20px}
+nav a{flex:none;padding:12px 14px;color:var(--ink);text-decoration:none;font-weight:600;border-bottom:4px solid transparent;margin-bottom:-2px}
+nav a[aria-current]{border-color:var(--red);color:var(--red)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.sync{font-size:13px;color:var(--mute);margin-left:auto;align-self:center;flex:none;padding-left:12px}
+.g2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.panel{background:var(--pan);padding:18px}
+.ruled>*+*{border-top:1px solid var(--rule)}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p{background:var(--ink);color:var(--bg)}
+button.r{background:var(--red);border-color:var(--red);color:#fff}
+button.s{min-height:36px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--mute);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.task{display:flex;gap:12px;align-items:flex-start;padding:12px 0}
+.task input{width:24px;height:24px;min-height:0;flex:none;margin-top:2px;accent-color:var(--red)}
+.task.done span{text-decoration:line-through;color:var(--mute)}
+.chip{display:inline-block;font-size:13px;padding:1px 8px;background:var(--pan);color:var(--ink);margin-right:4px}
+.chip.r{background:var(--red);color:#fff}.chip.s{background:var(--slate);color:#fff}
+.num{font-family:"Source Serif 4",serif;font-size:clamp(32px,4vw,44px);line-height:1;font-weight:700}
+.num small{display:block;margin:6px 0 0;font-size:15px;font-family:Inter,"Noto Sans JP",sans-serif;color:var(--mute);font-weight:400;margin-left:4px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid var(--rule)}
+.bars div{flex:1;background:var(--slate);min-height:2px;position:relative}
+.bars div.t{background:var(--red)}
+.bl{display:flex;gap:4px;font-size:13px;color:var(--mute)}.bl span{flex:1;text-align:center}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.je{width:100%;font-variant-numeric:tabular-nums;margin:8px 0}
+.je th{background:var(--pan);color:var(--ink)}
+.je td.n{text-align:right;white-space:nowrap}
+.card{border:2px solid var(--ink);padding:clamp(16px,3vw,28px);margin-top:12px}
+.q{font-size:clamp(17px,2vw,20px);line-height:1.7}
+.ans{margin-top:16px;padding-top:12px;border-top:2px dashed var(--rule)}
+.ai{white-space:pre-wrap;background:var(--pan);padding:14px;margin-top:10px;font-size:15px}
+.ai:empty{display:none}
+.plan-day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.plan-day.today{background:var(--pan);padding-inline:10px;border-left:6px solid var(--red)}
+.plan-day.past{opacity:.6}
+.plan-day .d{font-weight:700}
+.ph{margin:22px 0 4px;padding:6px 10px;background:var(--ink);color:var(--bg);font-weight:700}
+ul.pts{padding-left:1.2em;margin:8px 0}ul.pts li{margin:6px 0}
+.trap{border-left:6px solid var(--red);padding:8px 14px;background:var(--pan);margin:12px 0}
+.chlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.chlist a{display:block;padding:12px;border:1px solid var(--rule);color:var(--ink);text-decoration:none}
+.chlist a:hover{border-color:var(--ink)}
+.st0{color:var(--mute)}.st1{color:var(--slate)}.st2{color:var(--warn)}.st3{color:var(--ok)}
+.warnbox{border:2px solid var(--red);padding:12px 14px;margin:12px 0}
+.muted{color:var(--mute);font-size:14px}
+.hide{display:none!important}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
+@media(max-width:820px){.hero,.g2{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.plan-day{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <span class="tab">日商簿記3級</span>
+  <div class="hero">
+   <div>
+    <div class="big" id="cd">試験まで あと <b>–</b> 日</div>
+    <div class="sub" id="cdsub">試験日を読み込み中</div>
+   </div>
+   <div>
+    <div class="kv"><span>テキスト進捗</span><span id="hp1">0%</span></div>
+    <div class="meter"><i id="hm1" style="width:0"></i></div>
+    <div class="kv" style="margin-top:12px"><span>計画の消化（今日まで）</span><span id="hp2">0%</span></div>
+    <div class="meter r"><i id="hm2" style="width:0"></i></div>
+   </div>
+  </div>
+  <nav aria-label="画面">
+   <a href="#home">今日</a><a href="#text">テキスト進捗</a><a href="#plan">学習計画</a><a href="#learn">解説</a><a href="#review">復習</a><a href="#settings">設定</a>
+   <span class="sync" id="sync">この端末に保存</span>
+  </nav>
+ </div>
+</header>
+<main class="band" style="padding-top:20px"><div class="wrap" id="main"></div></main>
+<footer class="band"><div class="wrap">出題形式・配点は日商簿記3級の一般的な形式（60分・70点以上で合格）に基づく目安です。最新情報は日本商工会議所の公式サイトで確認してください。問題はすべてこのアプリ用の練習問題です。</div></footer>
+<script>
+{
+/* ===== 教材データ ===== */
+const CH=[
+{id:'c01',t:'簿記の基本と仕訳のルール',w:2,pts:['5つの要素：資産・負債・純資産・収益・費用。','資産と費用は増えたら借方（左）、負債・純資産・収益は増えたら貸方（右）。減ったら反対側。','仕訳は必ず「借方合計＝貸方合計」。','流れ：取引 → 仕訳 → 総勘定元帳へ転記 → 試算表 → 決算 → 財務諸表。','貸借対照表（B/S）は資産・負債・純資産、損益計算書（P/L）は収益・費用。'],trap:'現金が「減る」ときは貸方に現金。左右で迷ったら「その科目が増えたら左か右か」を先に思い出す。'},
+{id:'c02',t:'商品売買（三分法）',w:3,pts:['三分法：仕入（費用）・売上（収益）・繰越商品（資産）の3勘定で処理する。','仕入時の引取運賃など当社負担の諸掛りは仕入に含める。','売上時の当社負担の発送費は「発送費」（費用）。','返品は仕入・売上の逆仕訳。','クレジット販売は「クレジット売掛金」。信販会社への手数料は「支払手数料」。','商品券を受け取ったら「受取商品券」、手付金は「前払金・前受金」。'],trap:'先方負担の諸掛りを立て替えたときは、売掛金に含めるか立替金にするかを問題文の指示で決める。'},
+{id:'c03',t:'現金と預金',w:3,pts:['簿記上の現金：通貨のほか他人振出小切手・送金小切手・郵便為替証書・配当金領収証。','自分が小切手を振り出したら「当座預金」の減少。他人振出の小切手を受け取ったら「現金」。','現金過不足：帳簿と実際が合わないとき一時的に使う。決算まで原因不明なら不足は雑損、過剰は雑益。','当座借越：決算で当座預金が貸方残なら「当座借越」（または借入金）へ振り替える。','小口現金：定額資金前渡法。支払報告で費用計上し、同額を補給する。'],trap:'自己振出の小切手が戻ってきた（受け取った）ときは現金ではなく当座預金の増加。'},
+{id:'c04',t:'さまざまな債権・債務',w:4,pts:['商品の代金：売掛金・買掛金。商品以外（備品・土地など）の代金：未収入金・未払金。','商品の手付金：前払金・前受金。','お金の貸し借り：貸付金・借入金、利息は受取利息・支払利息。','内容・金額が未確定：仮払金・仮受金。判明したら正しい科目へ振り替える。','給料から差し引いた源泉所得税・社会保険料は所得税預り金・社会保険料預り金。会社負担の社会保険料は法定福利費。','敷金は差入保証金（資産）、仲介手数料は支払手数料。'],trap:'備品を「後払い」で買ったら買掛金ではなく未払金。商品かどうかで科目が変わる。'},
+{id:'c05',t:'手形と電子記録債権',w:2,pts:['約束手形を受け取ったら受取手形（資産）、振り出したら支払手形（負債）。','電子記録債権（資産）・電子記録債務（負債）は手形と同じ感覚で処理する。','発生記録で売掛金 → 電子記録債権に振り替え、期日に決済されたら預金の増加。','お金の貸し借りに手形を使ったら手形貸付金・手形借入金。'],trap:'借入れのために振り出した手形は「支払手形」ではなく「手形借入金」。'},
+{id:'c06',t:'有形固定資産と減価償却',w:4,pts:['取得原価＝購入代価＋付随費用（仲介手数料・登記料・据付費・引取運賃など）。','定額法：（取得原価－残存価額）÷耐用年数。期中取得は月割。','間接法では「○○減価償却累計額」に記入する。','売却：帳簿価額（取得原価－累計額）と売却額の差が固定資産売却益・売却損。','価値を高める改良（資本的支出）は資産に加算、現状維持の修繕（収益的支出）は修繕費。'],trap:'売却時は、当期分の減価償却を先に計上する指示がないかを確認。代金を後で受け取るなら未収入金。'},
+{id:'c07',t:'貸倒れと貸倒引当金',w:2,pts:['決算で売掛金・受取手形などの期末残高×設定率＝貸倒見積額。','差額補充法：見積額－引当金残高を貸倒引当金繰入（費用）。残高が多ければ差額を貸倒引当金戻入（収益）。','前期以前の債権の貸倒れ：まず貸倒引当金を取り崩し、足りない分は貸倒損失。','当期に発生した債権の貸倒れは全額貸倒損失。','前期以前に貸倒処理した債権を回収したら償却債権取立益。'],trap:'回収した債権が「当期」に貸倒処理したものなら、償却債権取立益ではなく貸倒損失などを取り消す。'},
+{id:'c08',t:'決算整理（売上原価・経過勘定・貯蔵品）',w:4,pts:['売上原価の算定（仕入勘定）：仕入／繰越商品（期首）、繰越商品／仕入（期末）。「しーくり・くりし」。','費用の前払分→前払○○（資産）、未払分→未払○○（負債）。','収益の前受分→前受○○（負債）、未収分→未収○○（資産）。','翌期首には逆の仕訳（再振替仕訳）を行う。','未使用の郵便切手・収入印紙は貯蔵品へ振り替える。','月次で減価償却している場合は、決算で残りの月数分だけ計上する。'],trap:'「前払」「未収」は資産、「前受」「未払」は負債。名前の後半（費用か収益か）でなく前半で判断する。'},
+{id:'c09',t:'税金（消費税・法人税等）',w:2,pts:['消費税（税抜方式）：支払った分は仮払消費税、受け取った分は仮受消費税。','決算で仮受と仮払を相殺し、差額を未払消費税にする。','法人税等の中間納付は仮払法人税等。','決算で確定額を「法人税、住民税及び事業税」に計上し、中間納付との差額を未払法人税等。','固定資産税・印紙税・自動車税などは租税公課（費用）。'],trap:'消費税は売上・仕入の金額に含めない（税抜方式）。売掛金・買掛金は税込の金額になる。'},
+{id:'c10',t:'株式会社の資本',w:2,pts:['株式を発行したら払込金額を資本金にする（3級は原則として全額資本金）。','剰余金の配当：繰越利益剰余金を減らし、未払配当金と利益準備金を計上する。','決算：当期純利益は損益 → 繰越利益剰余金へ振り替える。純損失なら逆の仕訳。'],trap:'配当の決議時点ではまだ支払っていないので「未払配当金」。支払ったら未払配当金を減らす。'},
+{id:'c11',t:'帳簿と伝票',w:3,pts:['主要簿は仕訳帳と総勘定元帳。それ以外は補助簿。','補助簿：現金出納帳、当座預金出納帳、小口現金出納帳、仕入帳、売上帳、商品有高帳、売掛金元帳、買掛金元帳、受取手形記入帳、支払手形記入帳、固定資産台帳。','取引ごとに記入する補助簿を選ぶ問題が第2問で頻出。','商品有高帳：先入先出法と移動平均法。払出しは原価（仕入単価）で記入する。','3伝票制：入金伝票・出金伝票・振替伝票。一部現金取引は「分解」か「全額掛けとみなす」方法で起票。'],trap:'商品有高帳の売上欄に売価を書かない。記入はすべて原価。'},
+{id:'c12',t:'試算表',w:2,pts:['合計試算表・残高試算表・合計残高試算表の3種類。','取引を集計して残高試算表を完成させる問題が出る。','借方合計と貸方合計の一致で転記ミスを確かめる。','仕訳漏れや二重仕訳、貸借とも同じ誤りは試算表では見つからない。'],trap:'集計は勘定ごとに「増えた側」へ足す。資産・費用は借方残、負債・純資産・収益は貸方残が普通。'},
+{id:'c13',t:'精算表と財務諸表',w:4,pts:['第3問（35点）は精算表・財務諸表・決算整理後残高試算表のいずれかが中心。','決算整理事項を1つずつ仕訳 → 該当行に加減 → 収益・費用はP/L、資産・負債・純資産はB/S。','財務諸表の表示：売上→売上高、仕入→売上原価、繰越商品→商品。','貸倒引当金・減価償却累計額は資産から控除する形で表示する。','当期純利益＝収益－費用。B/Sでは繰越利益剰余金に加える。','時間配分の目安：第1問20分、第3問25〜30分、残りで第2問と見直し。'],trap:'精算表の当期純利益はP/L欄では借方、B/S欄では貸方に記入して貸借を一致させる。'},
+{id:'c14',t:'訂正仕訳と証ひょう',w:1,pts:['訂正仕訳：誤った仕訳の逆仕訳＋正しい仕訳を合算して最小限にする。','勘定科目は問題で指定された中から選ぶ（自分で作らない）。','請求書・領収書・納品書などの証ひょうから仕訳する問題が第1問で出る。'],trap:'証ひょう問題では、消費税や送料が別記されていないか表の下まで読む。'}
+];
+const Q=[
+['q47','c01','銀行から現金¥100,000を借り入れた。',[['現金',100000]],[['借入金',100000]],'現金（資産）が増えて借方、借入金（負債）が増えて貸方。'],
+['q01','c02','商品¥50,000を仕入れ、代金は掛けとした。なお、引取運賃¥1,000は現金で支払った。',[['仕入',51000]],[['買掛金',50000],['現金',1000]],'当社負担の仕入諸掛りは仕入原価に含める。'],
+['q02','c02','商品¥80,000を売り上げ、代金は掛けとした。なお、当社負担の発送費¥2,000を現金で支払った。',[['売掛金',80000],['発送費',2000]],[['売上',80000],['現金',2000]],'売上側の当社負担の諸掛りは費用「発送費」で処理。'],
+['q03','c02','先日掛けで仕入れた商品のうち¥3,000を品違いのため返品した。',[['買掛金',3000]],[['仕入',3000]],'返品は仕入時の逆仕訳。'],
+['q04','c02','商品¥30,000をクレジット払いの条件で販売した。信販会社への手数料（販売代金の2％）は販売時に計上する。',[['クレジット売掛金',29400],['支払手数料',600]],[['売上',30000]],'手数料 30,000×2％＝600 を差し引いた額がクレジット売掛金。'],
+['q05','c02','商品¥20,000を売り上げ、代金は自治体発行の商品券で受け取った。',[['受取商品券',20000]],[['売上',20000]],'商品券は後で精算してもらえる権利なので資産。'],
+['q06','c02','商品¥60,000を仕入れ、代金のうち¥10,000は注文時に支払った手付金と相殺し、残額は掛けとした。',[['仕入',60000]],[['前払金',10000],['買掛金',50000]],'支払済みの手付金（前払金）を減らす。'],
+['q07','c03','現金の実際有高が帳簿残高より¥1,500少ないことが判明した。',[['現金過不足',1500]],[['現金',1500]],'帳簿を実際に合わせて現金を減らし、相手は現金過不足。'],
+['q08','c03','決算において、現金過不足（借方残高）¥1,500のうち¥1,000は通信費の記入漏れと判明し、残額は原因不明である。',[['通信費',1000],['雑損',500]],[['現金過不足',1500]],'原因不明の不足は雑損。'],
+['q09','c03','買掛金¥40,000を小切手を振り出して支払った。',[['買掛金',40000]],[['当座預金',40000]],'自己振出の小切手は当座預金の減少。'],
+['q10','c03','売掛金¥25,000を得意先振出の小切手で受け取った。',[['現金',25000]],[['売掛金',25000]],'他人振出の小切手は「現金」。'],
+['q11','c03','小口現金係から交通費¥3,000、消耗品費¥2,000の支払報告を受け、ただちに同額の小切手を振り出して補給した。',[['旅費交通費',3000],['消耗品費',2000]],[['当座預金',5000]],'報告と補給が同時なので小口現金の増減は相殺される。'],
+['q12','c03','決算日において、当座預金勘定が¥30,000の貸方残高となっているため、当座借越勘定に振り替える。',[['当座預金',30000]],[['当座借越',30000]],'マイナスの当座預金を負債（当座借越）に振り替える。'],
+['q49','c03','普通預金口座から定期預金口座へ¥100,000を預け替えた。',[['定期預金',100000]],[['普通預金',100000]],'預金の種類ごとに勘定を分ける。'],
+['q13','c04','備品¥200,000を購入し、代金は月末に支払うこととした。',[['備品',200000]],[['未払金',200000]],'商品以外の後払いは未払金。'],
+['q48','c04','取引先に現金¥500,000を貸し付けた。',[['貸付金',500000]],[['現金',500000]],'貸したお金は返してもらう権利なので資産。'],
+['q14','c04','借入金¥300,000を利息¥6,000とともに普通預金口座から返済した。',[['借入金',300000],['支払利息',6000]],[['普通預金',306000]],'利息は支払利息（費用）。'],
+['q15','c04','従業員の出張にあたり、旅費の概算額¥50,000を現金で渡した。',[['仮払金',50000]],[['現金',50000]],'金額が未確定なので仮払金。'],
+['q16','c04','出張から戻った従業員から旅費の精算を受け、残額¥8,000を現金で受け取った（概算払額¥50,000は仮払金で処理済み）。',[['旅費交通費',42000],['現金',8000]],[['仮払金',50000]],'使った額 50,000－8,000＝42,000 が旅費交通費。'],
+['q17','c04','給料¥250,000の支払いにあたり、源泉所得税¥20,000と従業員負担の社会保険料¥25,000を差し引き、残額を普通預金口座から支払った。',[['給料',250000]],[['所得税預り金',20000],['社会保険料預り金',25000],['普通預金',205000]],'差し引いた分は後で納める義務なので預り金（負債）。'],
+['q18','c04','普通預金口座に内容不明の入金¥30,000があった。',[['普通預金',30000]],[['仮受金',30000]],'内容不明の入金は仮受金。'],
+['q19','c04','店舗の賃借にあたり、敷金¥100,000と不動産会社への仲介手数料¥50,000を普通預金口座から支払った。',[['差入保証金',100000],['支払手数料',50000]],[['普通預金',150000]],'敷金は返ってくるので差入保証金（資産）。'],
+['q20','c05','商品¥70,000を売り上げ、代金は得意先振出の約束手形で受け取った。',[['受取手形',70000]],[['売上',70000]],'受け取った約束手形は受取手形。'],
+['q21','c05','買掛金¥45,000の支払いのため、約束手形を振り出した。',[['買掛金',45000]],[['支払手形',45000]],'振り出した約束手形は支払手形。'],
+['q22','c05','得意先に対する売掛金¥60,000について、電子記録債権の発生記録が行われた。',[['電子記録債権',60000]],[['売掛金',60000]],'売掛金を電子記録債権に振り替える。'],
+['q23','c05','銀行から¥400,000を借り入れ、同額の約束手形を振り出した。利息¥8,000を差し引かれた残額が当座預金口座に振り込まれた。',[['当座預金',392000],['支払利息',8000]],[['手形借入金',400000]],'お金の借入れに使った手形は手形借入金。'],
+['q24','c06','土地¥3,000,000を購入し、仲介手数料¥100,000とともに普通預金口座から支払った。',[['土地',3100000]],[['普通預金',3100000]],'付随費用は取得原価に含める。'],
+['q25','c06','決算において、備品（取得原価¥600,000、耐用年数5年、残存価額ゼロ、当期首から使用）の減価償却を定額法・間接法で行う。',[['減価償却費',120000]],[['備品減価償却累計額',120000]],'600,000÷5年＝120,000。'],
+['q26','c06','備品（取得原価¥500,000、減価償却累計額¥300,000）を¥150,000で売却し、代金は月末に受け取ることとした。',[['備品減価償却累計額',300000],['未収入金',150000],['固定資産売却損',50000]],[['備品',500000]],'帳簿価額200,000に対し売却額150,000なので50,000の売却損。'],
+['q27','c06','建物の改修を行い、代金¥250,000を普通預金口座から支払った。このうち¥200,000は資本的支出、残りは収益的支出である。',[['建物',200000],['修繕費',50000]],[['普通預金',250000]],'資本的支出は資産に加算、収益的支出は修繕費。'],
+['q28','c07','決算において、売掛金残高¥400,000に対して2％の貸倒引当金を差額補充法で設定する。貸倒引当金の残高は¥3,000である。',[['貸倒引当金繰入',5000]],[['貸倒引当金',5000]],'400,000×2％＝8,000、8,000－3,000＝5,000。'],
+['q29','c07','前期に発生した売掛金¥10,000が貸し倒れた。貸倒引当金の残高は¥8,000である。',[['貸倒引当金',8000],['貸倒損失',2000]],[['売掛金',10000]],'引当金を先に使い、足りない分が貸倒損失。'],
+['q30','c07','前期に貸倒れとして処理した売掛金¥5,000を現金で回収した。',[['現金',5000]],[['償却債権取立益',5000]],'過去に貸倒処理した債権の回収は償却債権取立益（収益）。'],
+['q31','c08','決算において、期首商品棚卸高¥40,000、期末商品棚卸高¥50,000である。売上原価は仕入勘定で算定する。',[['仕入',40000],['繰越商品',50000]],[['繰越商品',40000],['仕入',50000]],'2本の仕訳。仕入／繰越商品 40,000（期首）、繰越商品／仕入 50,000（期末）。'],
+['q32','c08','決算において、支払済みの保険料のうち¥12,000は次期分である。',[['前払保険料',12000]],[['保険料',12000]],'次期分の費用を資産（前払保険料）に繰り延べる。'],
+['q33','c08','決算において、家賃の未払分¥30,000を計上する。',[['支払家賃',30000]],[['未払家賃',30000]],'当期の費用なのに未払いの分を見越計上。'],
+['q34','c08','決算において、貸付金の利息の未収分¥2,000を計上する。',[['未収利息',2000]],[['受取利息',2000]],'当期の収益で未収の分を見越計上。'],
+['q35','c08','決算において、受け取った地代のうち¥15,000は次期分である。',[['受取地代',15000]],[['前受地代',15000]],'次期分の収益を負債（前受地代）に繰り延べる。'],
+['q36','c08','決算において、郵便切手¥3,000と収入印紙¥5,000が未使用であった（購入時に費用処理済み）。',[['貯蔵品',8000]],[['通信費',3000],['租税公課',5000]],'未使用分は貯蔵品（資産）に振り替える。'],
+['q37','c09','商品¥100,000（税抜）を仕入れ、消費税10％とともに代金は掛けとした（税抜方式）。',[['仕入',100000],['仮払消費税',10000]],[['買掛金',110000]],'支払った消費税は仮払消費税。'],
+['q38','c09','商品¥150,000（税抜）を売り上げ、消費税10％とともに代金は掛けとした（税抜方式）。',[['売掛金',165000]],[['売上',150000],['仮受消費税',15000]],'受け取った消費税は仮受消費税。'],
+['q39','c09','決算において、仮払消費税¥10,000と仮受消費税¥15,000を相殺し、納付額を確定した。',[['仮受消費税',15000]],[['仮払消費税',10000],['未払消費税',5000]],'差額が納付額（未払消費税）。'],
+['q40','c09','法人税等の中間申告を行い、¥80,000を普通預金口座から納付した。',[['仮払法人税等',80000]],[['普通預金',80000]],'中間納付は仮払法人税等。'],
+['q41','c09','決算において、法人税等が¥200,000と確定した。中間納付額¥80,000がある。',[['法人税、住民税及び事業税',200000]],[['仮払法人税等',80000],['未払法人税等',120000]],'確定額から中間納付分を引いた残りが未払法人税等。'],
+['q42','c09','固定資産税¥40,000を現金で納付した。',[['租税公課',40000]],[['現金',40000]],'固定資産税は租税公課。'],
+['q43','c10','会社の設立にあたり、株式100株を1株¥50,000で発行し、払込金は普通預金口座に預け入れた。',[['普通預金',5000000]],[['資本金',5000000]],'100株×50,000＝5,000,000 を資本金に。'],
+['q44','c10','株主総会で、繰越利益剰余金から配当金¥200,000の支払いと利益準備金¥20,000の積立てが決議された。',[['繰越利益剰余金',220000]],[['未払配当金',200000],['利益準備金',20000]],'決議時点では未払いなので未払配当金。'],
+['q45','c10','決算において、当期純利益¥500,000を繰越利益剰余金に振り替えた。',[['損益',500000]],[['繰越利益剰余金',500000]],'利益は純資産（繰越利益剰余金）の増加。'],
+['q46','c14','売掛金¥30,000を現金で回収した際、借方と貸方を逆に仕訳していたことが判明した。訂正仕訳を示せ。',[['現金',60000]],[['売掛金',60000]],'逆仕訳30,000＋正しい仕訳30,000を合算して60,000。'],
+['t01','c08','売上原価の計算式は？',0,0,'期首商品棚卸高 ＋ 当期商品仕入高 － 期末商品棚卸高'],
+['t02','c11','一部現金取引を3伝票制で起票する2つの方法は？',0,0,'①取引を分解する方法（現金分は入金・出金伝票、残りは振替伝票）\n②いったん全額を掛け取引として振替伝票に書き、現金分を入金・出金伝票に書く方法'],
+['t03','c11','商品を掛けで仕入れたときに記入する補助簿は？',0,0,'仕入帳・買掛金元帳・商品有高帳'],
+['t04','c12','試算表では発見できない誤りの例は？',0,0,'仕訳そのものの漏れ、同じ仕訳の二重記帳、貸借とも同じ金額の誤り、勘定科目の誤り（貸借の金額は一致するため）'],
+['t05','c13','貸倒引当金と減価償却累計額は財務諸表のどこに表示する？',0,0,'貸借対照表の資産の部。対応する資産（売掛金・備品など）から控除する形で表示する。'],
+['t06','c07','差額補充法で、貸倒見積額より引当金残高のほうが多いときの仕訳は？',0,0,'貸倒引当金 ／ 貸倒引当金戻入（収益）で差額を減らす。'],
+['t07','c11','商品有高帳の移動平均法とは？',0,0,'仕入れのたびに（残高金額＋仕入金額）÷（残高数量＋仕入数量）で平均単価を計算し直し、払出しはその単価で記入する方法。'],
+['t08','c06','10月1日に取得した備品（取得原価¥360,000、耐用年数6年、残存価額ゼロ、定額法）の当期の減価償却費は？（決算日3月31日）',0,0,'360,000÷6年×6/12＝¥30,000（6か月分の月割）']
+].map(a=>({id:a[0],c:a[1],q:a[2],dr:a[3]||null,cr:a[4]||null,h:a[5]}));
+const PR=['第1問対策：仕訳20問（時間を計る）','第3問対策：精算表または財務諸表を1題','第2問対策：勘定記入・補助簿の選択を1題','模擬試験1回分（60分）→ 間違いを間違いノートへ'];
+const FN=['模擬試験（本番と同じ60分）','苦手章の解説を読み直す','間違いノートを全部解き直す','第3問を1題、時間を計って解く','復習カードを全部消化する'];
+const ST=['未着手','読んだ','問題演習済','完璧'];
+const WD='日月火水木金土';
+
+/* ===== 状態と保存 ===== */
+const LS='boki3-v1';
+const DEF={settings:{exam:'2027-01-29',planStart:'2026-12-11',skip:[],rest:[],target:90,book:''},chapters:{},cards:{},log:{},done:{},custom:[]};
+const KEYS=Object.keys(DEF);
+const clone=o=>JSON.parse(JSON.stringify(o));
+function fix(k,v){if(v==null)return clone(DEF[k]);if(k==='settings')return {...clone(DEF.settings),...v};if(k==='custom')return Array.isArray(v)?v:[];return typeof v==='object'?v:clone(DEF[k])}
+let S={};
+try{const j=JSON.parse(localStorage.getItem(LS)||'{}');for(const k of KEYS)S[k]=fix(k,j[k])}catch(e){for(const k of KEYS)S[k]=clone(DEF[k])}
+let db=null,uid=null;const ready={},dirty=new Set(),busy={};let ft=null;
+const syncEl=document.getElementById('sync');
+const setSync=t=>{syncEl.textContent=t};
+function save(k){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(db){dirty.add(k);flush()}render()}
+function flush(){clearTimeout(ft);ft=setTimeout(async()=>{for(const k of [...dirty]){if(!ready[k]||busy[k])continue;dirty.delete(k);busy[k]=true;setSync('保存中…');try{await db.doc(`data/users/${uid}/${k}`).set({v:S[k]});setSync('クラウドに保存済み')}catch(e){dirty.add(k);setSync('クラウド保存に失敗（この端末には保存済み）')}busy[k]=false}},700)}
+async function initDb(){
+ try{
+  const u=await claude.use('user');db=await claude.use('db');
+  if(!db||!u){db=null;return}
+  uid=await u.id();if(!uid){db=null;return}
+  setSync('同期中…');
+  const to=setTimeout(()=>{if(!KEYS.some(k=>ready[k]))setSync('オフライン（この端末に保存）')},10000);
+  for(const k of KEYS){
+   db.doc(`data/users/${uid}/${k}`).onSnapshot(snap=>{
+    const cache=snap.metadata&&snap.metadata.fromCache;
+    if(!snap.exists&&cache)return;
+    clearTimeout(to);
+    if(snap.exists){if(!(ready[k]&&dirty.has(k))){S[k]=fix(k,clone(snap.data().v));if(!ready[k])dirty.delete(k)}}
+    else if(JSON.stringify(S[k])!==JSON.stringify(DEF[k]))dirty.add(k);
+    ready[k]=true;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+    setSync('クラウドに保存済み');render();flush();
+   },()=>setSync('同期エラー（この端末に保存）'));
+  }
+ }catch(e){db=null}
+}
+
+/* ===== 日付 ===== */
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const today=()=>ymd(new Date());
+const md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>Number(n).toLocaleString('ja-JP');
+
+/* ===== 計画 ===== */
+function plan(){
+ const s=S.settings,out=[];
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s.exam)||!/^\d{4}-\d{2}-\d{2}$/.test(s.planStart))return out;
+ const days=[];for(let d=s.planStart;d<s.exam;d=add(d,1))days.push(d);
+ const study=days.filter(d=>!s.rest.includes(pd(d).getDay()));
+ const n=study.length;if(!n){out.push({d:s.exam,ph:3,t:[{k:'exam',t:'試験本番'}]});return out}
+ const chs=CH.filter(c=>!s.skip.includes(c.id));
+ const fin=Math.min(5,Math.max(1,Math.floor(n*0.12)));
+ let inp=chs.length?Math.max(1,Math.round(n*0.5)):0;
+ if(inp+fin>n)inp=Math.max(0,n-fin);
+ const tot=chs.reduce((a,c)=>a+c.w,0);let cum=0;const byDay={};
+ chs.forEach(c=>{const mid=(cum+c.w/2)/tot;cum+=c.w;const i=Math.min(inp-1,Math.floor(mid*inp));(byDay[i]=byDay[i]||[]).push(c)});
+ let pi=0,fi=0;
+ days.forEach(d=>{
+  const i=study.indexOf(d);
+  if(i<0){out.push({d,ph:-1,t:[]});return}
+  const t=[];let ph;
+  if(i<inp){ph=0;(byDay[i]||[]).forEach(c=>t.push({k:'ch-'+c.id,c:c.id,t:`テキスト「${c.t}」を読み、例題を解く`}));
+   if(!byDay[i])t.push({k:'rv',t:'これまでの章の問題を解き直す'});
+   if(i>0)t.push({k:'cards',t:'復習カード（期日の分）'})}
+  else if(i<n-fin){ph=1;t.push({k:'pr',t:PR[pi++%PR.length]});t.push({k:'cards',t:'復習カード（期日の分）'})}
+  else{ph=2;t.push({k:'fn',t:FN[fi++%FN.length]});t.push({k:'cards',t:'復習カード（期日の分）'})}
+  out.push({d,ph,t});
+ });
+ out.push({d:s.exam,ph:3,t:[{k:'exam',t:'試験本番。電卓・受験票・身分証を確認'}]});
+ return out;
+}
+const isDone=(d,k)=>(S.done[d]||[]).includes(k);
+function toggle(d,k,c){
+ const a=new Set(S.done[d]||[]);
+ if(a.has(k))a.delete(k);else{a.add(k);if(c){const x=chp(c);if(x.st<1){x.st=1}x.last=today();S.chapters[c]=x;save('chapters')}}
+ S.done[d]=[...a];if(!S.done[d].length)delete S.done[d];save('done');
+}
+const chp=id=>({st:0,pg:'',memo:'',last:'',...(S.chapters[id]||{})});
+function stats(){
+ const p=plan(),t=today();let due=0,dn=0;const late=[];
+ p.forEach(x=>{if(x.d>t)return;x.t.forEach(k=>{due++;if(isDone(x.d,k.k))dn++;else if(k.c&&x.d<t&&chp(k.c).st<1)late.push(k.c)})});
+ return {p,due,dn,late:[...new Set(late)]};
+}
+
+/* ===== 復習カード ===== */
+const IV=[1,3,7,14,30];
+const allCards=()=>Q.concat(S.custom.map(c=>({...c,u:1})));
+const cs=id=>S.cards[id]||null;
+function dueList(){const t=today();return allCards().filter(c=>{const s=cs(c.id);return s&&s.d<=t})}
+function newList(){return allCards().filter(c=>!cs(c.id))}
+function grade(id,g){
+ const s={b:0,d:today(),c:0,w:0,...(cs(id)||{})};
+ if(g===2){s.c++;s.d=add(today(),IV[Math.min(s.b,4)]);s.b=Math.min(s.b+1,4)}
+ else if(g===1){s.c++;s.d=add(today(),2)}
+ else{s.w++;s.b=0;s.d=add(today(),1)}
+ s.g=g;s.t=today();S.cards[id]=s;save('cards');
+}
+function chAcc(cid){let c=0,w=0;allCards().filter(x=>x.c===cid).forEach(x=>{const s=cs(x.id);if(s){c+=s.c;w+=s.w}});return c+w?Math.round(c/(c+w)*100):null}
+let R={mode:'due',ch:'',q:[],i:0,open:false,ai:''};
+function startReview(mode,ch){
+ R={mode,ch:ch||'',i:0,open:false,ai:'',q:[]};
+ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ if(mode==='due')R.q=dueList().concat(newList().slice(0,10));
+ else if(mode==='ch')R.q=shuf(allCards().filter(c=>c.c===ch));
+ else if(mode==='weak')R.q=shuf(allCards().filter(c=>{const s=cs(c.id);return s&&(s.g===0||s.w>=s.c)}));
+ else if(mode==='note')R.q=shuf(S.custom.map(c=>({...c,u:1})));
+ else R.q=shuf(allCards());
+ R.q=R.q.map(c=>c.id);
+}
+const findCard=id=>allCards().find(c=>c.id===id);
+function je(c){
+ if(!c.dr)return `<div class="q" style="white-space:pre-wrap">${esc(c.h)}</div>`;
+ const n=Math.max(c.dr.length,c.cr.length);let r='';
+ for(let i=0;i<n;i++){const a=c.dr[i]||['',''],b=c.cr[i]||['',''];r+=`<tr><td>${esc(a[0])}</td><td class="n">${a[1]===''?'':yen(a[1])}</td><td>${esc(b[0])}</td><td class="n">${b[1]===''?'':yen(b[1])}</td></tr>`}
+ return `<div class="scroll"><table class="je"><thead><tr><th>借方科目</th><th>金額</th><th>貸方科目</th><th>金額</th></tr></thead><tbody>${r}</tbody></table></div><div>${esc(c.h)}</div>`;
+}
+const jeText=c=>c.dr?`借方：${c.dr.map(x=>x[0]+' '+yen(x[1])).join('、')} ／ 貸方：${c.cr.map(x=>x[0]+' '+yen(x[1])).join('、')}`:c.h;
+
+/* ===== Claude（解説） ===== */
+let sample=null;
+let aiBusy=false;
+async function ask(prompt,el){
+ if(!sample||aiBusy)return;aiBusy=true;el.textContent='考え中…';
+ try{const r=await sample('あなたは日商簿記3級の講師です。初学者向けに、日本語で、400字以内で分かりやすく解説してください。Markdown記号（#や**）は使わず、仕訳は「借方 科目 金額 ／ 貸方 科目 金額」の形で書いてください。\n\n'+prompt,{onText:({text})=>{el.textContent=text}});el.textContent=r.text}
+ catch(e){el.textContent=e&&e.code==='rate_limited'?'混み合っています。少し待ってからもう一度押してください。':'解説を取得できませんでした。'}
+ aiBusy=false;
+}
+
+/* ===== 画面 ===== */
+const main=document.getElementById('main');
+let view='home',sub='',pending=false;
+function route(){const h=location.hash.slice(1)||'home';const m=h.match(/^(home|text|plan|learn|review|settings)(?:-(c\d\d))?$/);view=m?m[1]:'home';sub=m&&m[2]||'';
+ document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render(true);if(m)window.scrollTo(0,0)}
+function head(){
+ const s=S.settings,t=today(),n=diff(t,s.exam);
+ document.querySelector('#cd').innerHTML=n>0?`試験まで あと <b>${n}</b> 日`:n===0?'<b>今日</b>が試験日':'試験は終了しました';
+ document.querySelector('#cdsub').textContent=`試験日 ${pd(s.exam).getFullYear()}年${md(s.exam)}　・　60分・70点以上で合格`;
+ const pr=Math.round(CH.reduce((a,c)=>a+chp(c.id).st,0)/(CH.length*3)*100);
+ const st=stats(),pp=st.due?Math.round(st.dn/st.due*100):0;
+ document.querySelector('#hp1').textContent=pr+'%';document.querySelector('#hm1').style.width=pr+'%';
+ document.querySelector('#hp2').textContent=`${pp}%（${st.dn}/${st.due}）`;document.querySelector('#hm2').style.width=pp+'%';
+ return st;
+}
+function render(force){
+ const ae=document.activeElement;
+ if(!force&&ae&&main.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='checkbox'){pending=true;return}
+ pending=false;const st=head();
+ main.innerHTML=({home:vHome,text:vText,plan:vPlan,learn:vLearn,review:vReview,settings:vSet}[view])(st);
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
+
+function vHome(st){
+ const t=today(),day=st.p.find(x=>x.d===t),lg=S.log[t]||0,s=S.settings;
+ const tasks=day&&day.t.length?day.t.map(k=>`<label class="task${isDone(t,k.k)?' done':''}"><input type="checkbox" data-a="tk" data-d="${t}" data-k="${k.k}" data-c="${k.c||''}" ${isDone(t,k.k)?'checked':''}><span>${esc(k.t)}${k.k==='cards'?` <span class="chip r">${dueList().length}枚</span>`:''}${k.c?` <a href="#learn-${k.c}">解説</a>`:''}</span></label>`).join(''):`<p class="muted">${day?'今日は休みの日です。余力があれば復習カードだけでも。':t<s.planStart?'計画は '+md(s.planStart)+' から始まります。':'今日の予定はありません。'}</p>`;
+ const late=st.late.length?`<div class="warnbox"><b>${st.late.length}章が予定より遅れています。</b>（${st.late.map(id=>esc(CH.find(c=>c.id===id).t)).join('、')}）<div class="row" style="margin-top:8px"><button class="s" data-a="replan">今日から計画を引き直す</button><a href="#plan">計画を見る</a></div></div>`:'';
+ const last=[];for(let i=13;i>=0;i--)last.push(add(t,-i));
+ const mx=Math.max(s.target,...last.map(d=>S.log[d]||0));
+ const tot=Object.values(S.log).reduce((a,b)=>a+b,0);
+ let streak=0;for(let d=(S.log[t]?t:add(t,-1));S.log[d];d=add(d,-1))streak++;
+ const du=dueList().length,nw=newList().length;
+ return `<div class="g2"><section><h2>今日やること</h2><p class="muted">${md(t)}${day&&day.ph>=0?'　・　'+['インプット期','演習期','総仕上げ期','試験'][day.ph]:''}</p>${late}<div class="ruled">${tasks}</div>
+ <div class="panel" style="margin-top:18px"><h3>復習カード</h3><div class="row" style="gap:24px"><div><div class="num">${du}<small>枚が期日</small></div></div><div><div class="num">${nw}<small>枚が未学習</small></div></div></div><div class="row" style="margin-top:12px"><button class="r" data-a="rv" data-m="due">今日の復習を始める</button><a href="#review">ほかの復習方法</a></div></div></section>
+ <section><h2>学習時間</h2><div class="g3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><div class="num">${lg}<small>分 今日</small></div></div><div><div class="num">${(tot/60).toFixed(1)}<small>時間 合計</small></div></div><div><div class="num">${streak}<small>日連続</small></div></div></div>
+ <div class="kv" style="margin-top:14px"><span>今日の目標 ${s.target}分</span><span>${Math.min(100,Math.round(lg/s.target*100))}%</span></div><div class="meter"><i style="width:${Math.min(100,lg/s.target*100)}%"></i></div>
+ <div class="row" style="margin-top:12px"><button class="s" data-a="lg" data-n="15">＋15分</button><button class="s" data-a="lg" data-n="30">＋30分</button><button class="s" data-a="lg" data-n="60">＋60分</button><button class="s" data-a="lg" data-n="-15">−15分</button></div>
+ <h3 style="margin-top:22px">直近14日</h3><div class="bars" aria-label="直近14日の学習時間">${last.map(d=>`<div class="${d===t?'t':''}" style="height:${(S.log[d]||0)/mx*100}%" title="${md(d)} ${S.log[d]||0}分"></div>`).join('')}</div><div class="bl">${last.map((d,i)=>`<span>${i%2?'':pd(d).getDate()}</span>`).join('')}</div>
+ </section></div>`;
+}
+function vText(){
+ const rows=CH.map(c=>{const p=chp(c.id),a=chAcc(c.id);return `<tr><td><b>${esc(c.t)}</b><br><a href="#learn-${c.id}" class="muted">解説を見る</a></td>
+ <td><select data-f="st" data-id="${c.id}" aria-label="${esc(c.t)}の状態" class="st${p.st}">${ST.map((s,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${s}</option>`).join('')}</select></td>
+ <td><input data-f="pg" data-id="${c.id}" value="${esc(p.pg)}" placeholder="例 p.20-45" aria-label="ページ"></td>
+ <td>${a==null?'<span class="muted">未回答</span>':`<b class="${a>=80?'st3':a>=60?'st2':''}" style="${a<60?'color:var(--red)':''}">${a}%</b>`}</td>
+ <td>${p.last?md(p.last):'<span class="muted">—</span>'}</td>
+ <td><input data-f="memo" data-id="${c.id}" value="${esc(p.memo)}" placeholder="つまずいた点など" aria-label="メモ"></td></tr>`}).join('');
+ const cnt=ST.map((s,i)=>CH.filter(c=>chp(c.id).st===i).length);
+ return `<h2>テキスト進捗</h2><p class="muted">${S.settings.book?'使用テキスト：'+esc(S.settings.book)+'　・　':''}状態を変えると今日の日付が「最終学習日」に入ります。正答率は復習カードの結果から自動計算。</p>
+ <div class="row" style="gap:6px;margin:10px 0 4px">${ST.map((s,i)=>`<div style="flex:${Math.max(cnt[i],0.001)};min-width:${cnt[i]?'60px':'0'};${cnt[i]?'':'display:none'}"><div style="height:14px;background:${['var(--rule)','var(--slate)','var(--warn)','var(--ok)'][i]}"></div><div class="muted">${s} ${cnt[i]}</div></div>`).join('')}</div>
+ <table class="stack" style="margin-top:12px"><thead><tr><th>章</th><th>状態</th><th>ページ</th><th>正答率</th><th>最終学習</th><th>メモ</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function vPlan(st){
+ const t=today(),names=['インプット期：テキストを1周する','演習期：問題集・過去問形式で解く','総仕上げ期：模試と弱点つぶし','試験'];
+ let ph=null,h='';
+ st.p.forEach(x=>{
+  if(x.ph>=0&&x.ph!==ph){ph=x.ph;h+=`<div class="ph">${names[ph]}</div>`}
+  const cls=x.d===t?' today':x.d<t?' past':'';
+  h+=`<div class="plan-day${cls}" ${x.d===t?'id="pt"':''}><div class="d">${md(x.d)}${x.d===t?'<br><span class="chip r">今日</span>':''}</div><div>${x.ph<0?'<span class="muted">休み</span>':x.t.map(k=>`<label class="task${isDone(x.d,k.k)?' done':''}" style="padding:4px 0"><input type="checkbox" data-a="tk" data-d="${x.d}" data-k="${k.k}" data-c="${k.c||''}" ${isDone(x.d,k.k)?'checked':''}><span>${esc(k.t)}</span></label>`).join('')}</div></div>`;
+ });
+ return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">学習計画</h2><div class="row"><button class="s" data-a="jump">今日へ</button><button class="s" data-a="replan">今日から引き直す</button></div></div>
+ <p class="muted">試験日から逆算して、全${CH.length}章を前半約5割の日数で読み、その後は演習・総仕上げに充てます。重い章（債権債務・固定資産・決算整理・精算表）には多めに日数を割いています。休む曜日は設定で変えられます。${st.late.length?`<b style="color:var(--red)">遅れ ${st.late.length}章</b>`:''}</p>${h}`;
+}
+function vLearn(){
+ if(sub){const c=CH.find(x=>x.id===sub);if(c){const p=chp(c.id),qs=Q.filter(q=>q.c===c.id);
+  return `<p><a href="#learn">← 章の一覧</a></p><div class="g2"><section><span class="chip s">${ST[p.st]}</span><h2 style="margin-top:8px">${esc(c.t)}</h2><h3>要点</h3><ul class="pts">${c.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="trap"><b>ひっかけ注意</b><br>${esc(c.trap)}</div>
+  <div class="row"><button class="r" data-a="rv" data-m="ch" data-c="${c.id}">この章の問題を解く（${qs.length}問）</button><select data-f="st" data-id="${c.id}" aria-label="状態" style="width:auto">${ST.map((s,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${s}</option>`).join('')}</select></div>
+  <div class="panel ${sample?'':'hide'}" style="margin-top:18px"><h3>Claudeに質問する</h3><label for="aiq">分からないところを書いてください</label><textarea id="aiq" placeholder="例：前払費用と前受収益の違いがよく分かりません"></textarea><div class="row" style="margin-top:8px"><button class="p" data-a="aich" data-c="${c.id}">質問する</button><button class="s" data-a="aisum" data-c="${c.id}">この章をもっとかみ砕いて</button></div><div class="ai" id="aiout"></div></div></section>
+  <section><h3>例題と仕訳</h3>${qs.map(q=>`<details style="border-bottom:1px solid var(--rule);padding:10px 0"><summary style="cursor:pointer">${esc(q.q)}</summary>${je(q)}</details>`).join('')||'<p class="muted">この章は復習カードの用語問題で確認します。</p>'}</section></div>`}}
+ return `<h2>解説</h2><div class="panel" style="margin-bottom:18px"><h3>試験の形</h3><div class="row" style="gap:6px;align-items:stretch">${[['第1問 仕訳15問',45],['第2問 勘定記入・補助簿など',20],['第3問 決算（精算表・財務諸表）',35]].map(([a,b])=>`<div style="flex:${b};background:var(--bg);padding:10px;border-top:6px solid ${b===45?'var(--red)':b===35?'var(--slate)':'var(--mute)'}"><b>${b}点</b><br><span class="muted">${a}</span></div>`).join('')}</div><p style="margin:10px 0 0">60分・100点満点で70点以上が合格。配点の8割を占める第1問と第3問を確実に取るのが近道です。</p></div>
+ <div class="chlist">${CH.map(c=>{const p=chp(c.id);return `<a href="#learn-${c.id}"><b>${esc(c.t)}</b><br><span class="st${p.st}">● ${ST[p.st]}</span></a>`}).join('')}</div>`;
+}
+function vReview(){
+ const opts=`<div class="row"><button class="r" data-a="rv" data-m="due">期日カード＋新規10枚（${dueList().length+Math.min(10,newList().length)}）</button><button data-a="rv" data-m="weak">苦手だけ</button><button data-a="rv" data-m="note">間違いノート（${S.custom.length}）</button><button data-a="rv" data-m="all">全部シャッフル</button>
+ <select id="rvch" aria-label="章を選んで復習" style="width:auto"><option value="">章を選んで復習…</option>${CH.map(c=>`<option value="${c.id}">${esc(c.t)}</option>`).join('')}</select></div>`;
+ let card='';
+ if(R.q.length){
+  if(R.i>=R.q.length)card=`<div class="card"><h3>おつかれさまでした</h3><p>${R.q.length}枚を復習しました。×をつけたカードは明日また出てきます。</p><button data-a="rvend">閉じる</button></div>`;
+  else{const c=findCard(R.q[R.i]);if(c){const s=cs(c.id),ch=CH.find(x=>x.id===c.c);
+   card=`<div class="card"><div class="row" style="justify-content:space-between"><span class="muted">${R.i+1} / ${R.q.length}　・　${esc(ch?ch.t:'')}${c.u?'　・　間違いノート':''}</span><span class="muted">${s?`○${s.c} ×${s.w}`:'初めて'}</span></div>
+   <p class="q">${esc(c.q)}</p>${c.dr?'<p class="muted">頭の中で（または紙に）仕訳を書いてから答えを見ましょう。</p>':''}
+   ${R.open?`<div class="ans">${c.u?`<div class="q" style="white-space:pre-wrap">${esc(c.a)}</div>`:je(c)}
+   <div class="row" style="margin-top:14px"><button class="r" data-a="gr" data-g="0">× 間違えた</button><button data-a="gr" data-g="1">△ あやしい</button><button class="p" data-a="gr" data-g="2">○ できた</button></div>
+   <div class="${sample?'':'hide'}" style="margin-top:12px"><button class="s" data-a="aiq">なぜこうなるの？（Claudeに聞く）</button><div class="ai" id="aiout">${esc(R.ai)}</div></div>`:`<button class="p" data-a="open" style="margin-top:8px">答えを見る</button>`}</div>`}}
+ }
+ const notes=S.custom.map(c=>`<tr><td>${esc(c.q)}</td><td style="white-space:pre-wrap">${esc(c.a)}</td><td>${esc((CH.find(x=>x.id===c.c)||{}).t||'')}</td><td><button class="s" data-a="ndel" data-id="${esc(c.id)}">削除</button></td></tr>`).join('');
+ return `<h2>復習</h2><p class="muted">○は 1→3→7→14→30日後、△は2日後、×は翌日に再出題（間隔反復）。カードは全${allCards().length}枚。</p>${opts}${card}
+ <div class="g2" style="margin-top:32px"><section><h3>間違いノートに追加</h3><p class="muted">テキストや過去問で間違えた問題を登録すると、復習カードに混ざって出題されます。</p>
+ <label for="nq">問題</label><textarea id="nq" placeholder="例：決算で当座預金が貸方残高¥30,000のときの処理"></textarea>
+ <label for="na" style="margin-top:8px">答え・ポイント</label><textarea id="na" placeholder="例：当座預金 30,000 ／ 当座借越 30,000"></textarea>
+ <label for="nc" style="margin-top:8px">章</label><select id="nc">${CH.map(c=>`<option value="${c.id}">${esc(c.t)}</option>`).join('')}</select>
+ <button class="p" data-a="nadd" style="margin-top:10px">追加する</button></section>
+ <section><h3>章ごとの正答率</h3>${CH.map(c=>{const a=chAcc(c.id);return `<div class="kv" style="margin-top:8px"><span>${esc(c.t)}</span><span>${a==null?'—':a+'%'}</span></div><div class="meter${a!=null&&a<60?' r':''}"><i style="width:${a||0}%"></i></div>`}).join('')}</section></div>
+ ${notes?`<h3 style="margin-top:28px">登録した問題</h3><table class="stack"><thead><tr><th>問題</th><th>答え</th><th>章</th><th></th></tr></thead><tbody>${notes}</tbody></table>`:''}`;
+}
+let impArm=false;
+function vSet(){
+ const s=S.settings;
+ return `<h2>設定</h2><div class="g2"><section>
+ <label for="sx">試験日</label><input type="date" id="sx" data-f="exam" value="${esc(s.exam)}">
+ <label for="ss" style="margin-top:12px">計画の開始日</label><input type="date" id="ss" data-f="planStart" value="${esc(s.planStart)}">
+ <label for="st" style="margin-top:12px">1日の目標学習時間（分）</label><input type="number" id="st" data-f="target" min="10" step="10" value="${esc(s.target)}">
+ <label for="sb" style="margin-top:12px">使っているテキスト</label><input id="sb" data-f="book" value="${esc(s.book)}" placeholder="例：スッキリわかる日商簿記3級">
+ <p style="margin:16px 0 4px"><b>休む曜日</b>（計画に入れない）</p><div class="row">${[...WD].map((w,i)=>`<label class="task" style="padding:4px 8px 4px 0;color:var(--ink);font-size:16px"><input type="checkbox" data-a="rest" data-i="${i}" ${s.rest.includes(i)?'checked':''}>${w}</label>`).join('')}</div>
+ <p style="margin:16px 0 4px"><b>計画から外す章</b>（もう終わっている章など）</p>${CH.map(c=>`<label class="task" style="padding:2px 0;color:var(--ink);font-size:16px"><input type="checkbox" data-a="skip" data-id="${c.id}" ${s.skip.includes(c.id)?'checked':''}>${esc(c.t)}</label>`).join('')}
+ </section><section class="panel"><h3>バックアップ</h3><p class="muted">${db?'記録はあなたのアカウントに保存され、ほかの端末でも同じ記録が見られます。':'記録はこの端末のブラウザに保存されています。'}念のため、ときどきコピーして保管してください。</p>
+ <button data-a="copy">記録をコピー</button> <span id="cpmsg" class="muted"></span>
+ <label for="imp" style="margin-top:16px">コピーした記録を貼り付けて復元</label><textarea id="imp"></textarea><button data-a="imp" style="margin-top:8px">${impArm?'本当に上書きする':'復元する'}</button> <span id="immsg" class="muted"></span></section></div>`;
+}
+
+/* ===== 操作 ===== */
+function replan(){const s=S.settings;s.planStart=today();s.skip=CH.filter(c=>chp(c.id).st>=1).map(c=>c.id);save('settings')}
+main.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,s=S.settings;
+ if(a==='tk'){toggle(b.dataset.d,b.dataset.k,b.dataset.c);return}
+ if(a==='lg'){const t=today();S.log[t]=Math.max(0,(S.log[t]||0)+Number(b.dataset.n));if(!S.log[t])delete S.log[t];save('log')}
+ if(a==='replan')replan();
+ if(a==='jump'){const el=document.getElementById('pt');if(el)el.scrollIntoView({block:'center'})}
+ if(a==='rv'){startReview(b.dataset.m,b.dataset.c);if(view!=='review')location.hash='review';else render(true)}
+ if(a==='open'){R.open=true;render(true)}
+ if(a==='gr'){grade(R.q[R.i],Number(b.dataset.g));R.i++;R.open=false;R.ai='';render(true)}
+ if(a==='rvend'){R.q=[];render(true)}
+ if(a==='aiq'){const c=findCard(R.q[R.i]);const el=document.getElementById('aiout');ask(`次の問題と正解について、なぜこの仕訳（答え）になるのかを解説してください。\n問題：${c.q}\n正解：${c.u?c.a:jeText(c)}`,el).then(()=>{R.ai=el.textContent})}
+ if(a==='aich'||a==='aisum'){const c=CH.find(x=>x.id===b.dataset.c),q=(document.getElementById('aiq').value||'').trim();
+  if(a==='aich'&&!q){document.getElementById('aiout').textContent='質問を入力してください。';return}
+  ask(`章「${c.t}」の要点：\n${c.pts.join('\n')}\n\n${a==='aich'?'学習者の質問：'+q:'この章の内容を、身近な例えを使ってかみ砕いて説明してください。'}`,document.getElementById('aiout'))}
+ if(a==='nadd'){const q=document.getElementById('nq').value.trim(),an=document.getElementById('na').value.trim();if(!q||!an)return;S.custom.push({id:'u'+Date.now(),c:document.getElementById('nc').value,q,a:an});save('custom')}
+ if(a==='ndel'){S.custom=S.custom.filter(c=>c.id!==b.dataset.id);save('custom')}
+ if(a==='rest'){const i=Number(b.dataset.i);s.rest=s.rest.includes(i)?s.rest.filter(x=>x!==i):[...s.rest,i];save('settings')}
+ if(a==='skip'){const i=b.dataset.id;s.skip=s.skip.includes(i)?s.skip.filter(x=>x!==i):[...s.skip,i];save('settings')}
+ if(a==='copy'){navigator.clipboard.writeText(JSON.stringify(S)).then(()=>{document.getElementById('cpmsg').textContent='コピーしました'},()=>{document.getElementById('imp').value=JSON.stringify(S);document.getElementById('cpmsg').textContent='下の欄に表示しました。手動でコピーしてください'})}
+ if(a==='imp'){const el=document.getElementById('imp'),v=el.value;let j;try{j=JSON.parse(v)}catch(x){document.getElementById('immsg').textContent='読み込めない形式です';return}
+  if(!impArm){impArm=true;render(true);document.getElementById('imp').value=v;return}
+  impArm=false;for(const k of KEYS){S[k]=fix(k,j[k]);if(db)dirty.add(k)}save('settings')}
+});
+main.addEventListener('change',e=>{
+ const f=e.target.dataset.f,id=e.target.dataset.id;
+ if(e.target.id==='rvch'&&e.target.value){startReview('ch',e.target.value);render(true);return}
+ if(!f)return;
+ if(id){const p=chp(id);if(f==='st'){p.st=Number(e.target.value);p.last=today()}else p[f]=e.target.value;S.chapters[id]=p;save('chapters');return}
+ const v=e.target.value;
+ if(f==='target'){const n=Number(v);if(n>0)S.settings.target=n}
+ else if(f==='exam'||f==='planStart'){if(/^\d{4}-\d{2}-\d{2}$/.test(v))S.settings[f]=v}
+ else S.settings[f]=v;
+ save('settings');
+});
+window.addEventListener('hashchange',route);
+route();
+initDb();
+(async()=>{try{sample=await claude.use('sample')}catch(e){sample=null}render()})();
+
+}
+</script>
+</body>
+</html>
