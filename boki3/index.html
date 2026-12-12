@@ -196,15 +196,21 @@ const Q=[
 ['t07','c11','商品有高帳の移動平均法とは？',0,0,'仕入れのたびに（残高金額＋仕入金額）÷（残高数量＋仕入数量）で平均単価を計算し直し、払出しはその単価で記入する方法。'],
 ['t08','c06','10月1日に取得した備品（取得原価¥360,000、耐用年数6年、残存価額ゼロ、定額法）の当期の減価償却費は？（決算日3月31日）',0,0,'360,000÷6年×6/12＝¥30,000（6か月分の月割）']
 ].map(a=>({id:a[0],c:a[1],q:a[2],dr:a[3]||null,cr:a[4]||null,h:a[5]}));
-const PR=['第1問対策：仕訳20問（時間を計る）','第3問対策：精算表または財務諸表を1題','第2問対策：勘定記入・補助簿の選択を1題','模擬試験1回分（60分）→ 間違いを間違いノートへ'];
-const FN=['模擬試験（本番と同じ60分）','苦手章の解説を読み直す','間違いノートを全部解き直す','第3問を1題、時間を計って解く','復習カードを全部消化する'];
+const PR=['問題集の仕訳問題を20問（時間を計る）','第3問対策：精算表または財務諸表を1題','第2問対策：勘定記入・補助簿の選択を1題','テキスト付属の模擬試験をパソコンで1回（60分・CBT形式）→ 間違いを間違いノートへ'];
+const FN=['テキスト付属の模擬試験をパソコンで（本番と同じ60分）','苦手章の解説を読み直す','間違いノートを全部解き直す','第3問を1題、時間を計って解く','復習カードを全部消化する'];
 const ST=['未着手','読んだ','問題演習済','完璧'];
 const WD='日月火水木金土';
 
 /* ===== 状態と保存 ===== */
 const LS='boki3-v1';
-const DEF={settings:{exam:'2027-01-29',planStart:'2026-12-11',skip:[],rest:[],target:90,book:''},chapters:{},cards:{},log:{},done:{},custom:[]};
+const DEF={settings:{exam:'2027-01-29',planStart:'2026-12-12',skip:['c01','c02','c03','c04','c05'],rest:[],target:100,book:'みんなが欲しかった！簿記の教科書・問題集 日商3級（第14版）'},chapters:{},cards:{},log:{},done:{},custom:[]};
 const KEYS=Object.keys(DEF);
+function migrate(){
+ if((S.settings.mig||0)>=1)return;
+ const s=S.settings;s.mig=1;s.target=100;if(!s.book)s.book=DEF.settings.book;s.planStart=today();s.skip=[...new Set([...s.skip,'c01','c02','c03','c04','c05'])];
+ ['c01','c02','c03','c04','c05'].forEach(id=>{const p=chp(id);if(p.st<1){p.st=1;p.last=p.last||today()}S.chapters[id]=p});
+ save('chapters');save('settings');
+}
 const clone=o=>JSON.parse(JSON.stringify(o));
 function fix(k,v){if(v==null)return clone(DEF[k]);if(k==='settings')return {...clone(DEF.settings),...v};if(k==='custom')return Array.isArray(v)?v:[];return typeof v==='object'?v:clone(DEF[k])}
 let S={};
@@ -217,8 +223,8 @@ function flush(){clearTimeout(ft);ft=setTimeout(async()=>{for(const k of [...dir
 async function initDb(){
  try{
   const u=await claude.use('user');db=await claude.use('db');
-  if(!db||!u){db=null;return}
-  uid=await u.id();if(!uid){db=null;return}
+  if(!db||!u){db=null;migrate();return}
+  uid=await u.id();if(!uid){db=null;migrate();return}
   setSync('同期中…');
   const to=setTimeout(()=>{if(!KEYS.some(k=>ready[k]))setSync('オフライン（この端末に保存）')},10000);
   for(const k of KEYS){
@@ -229,10 +235,10 @@ async function initDb(){
     if(snap.exists){if(!(ready[k]&&dirty.has(k))){S[k]=fix(k,clone(snap.data().v));if(!ready[k])dirty.delete(k)}}
     else if(JSON.stringify(S[k])!==JSON.stringify(DEF[k]))dirty.add(k);
     ready[k]=true;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
-    setSync('クラウドに保存済み');render();flush();
+    setSync('クラウドに保存済み');if(ready.settings&&ready.chapters)migrate();render();flush();
    },()=>setSync('同期エラー（この端末に保存）'));
   }
- }catch(e){db=null}
+ }catch(e){db=null;migrate()}
 }
 
 /* ===== 日付 ===== */
@@ -257,20 +263,23 @@ function plan(){
  let inp=chs.length?Math.max(1,Math.round(n*0.5)):0;
  if(inp+fin>n)inp=Math.max(0,n-fin);
  const tot=chs.reduce((a,c)=>a+c.w,0);let cum=0;const byDay={};
- chs.forEach(c=>{const mid=(cum+c.w/2)/tot;cum+=c.w;const i=Math.min(inp-1,Math.floor(mid*inp));(byDay[i]=byDay[i]||[]).push(c)});
+ const span=[];chs.forEach(c=>{const a=Math.floor(cum/tot*inp+1e-9);cum+=c.w;const b=Math.max(a+1,Math.round(cum/tot*inp));span.push([c,a,Math.min(b,inp)])});
+ span.forEach(([c,a,b])=>{for(let i=a;i<b;i++)(byDay[i]=byDay[i]||[]).push({c,p:i-a+1,n:b-a})});
  let pi=0,fi=0;
  days.forEach(d=>{
   const i=study.indexOf(d);
   if(i<0){out.push({d,ph:-1,t:[]});return}
   const t=[];let ph;
-  if(i<inp){ph=0;(byDay[i]||[]).forEach(c=>t.push({k:'ch-'+c.id,c:c.id,t:`テキスト「${c.t}」を読み、例題を解く`}));
+  if(i<inp){ph=0;(byDay[i]||[]).forEach(({c,p,n})=>t.push({k:'ch-'+c.id+(n>1?'-'+p:''),c:c.id,t:n>1?`教科書「${c.t}」${p===1?'を読み始める':'の続き'}（${p}/${n}日目）${p===n?'→ 問題集の該当問題を解く':''}`:`教科書「${c.t}」を読み、問題集の該当問題を解く`}));
    if(!byDay[i])t.push({k:'rv',t:'これまでの章の問題を解き直す'});
    if(i>0)t.push({k:'cards',t:'復習カード（期日の分）'})}
   else if(i<n-fin){ph=1;t.push({k:'pr',t:PR[pi++%PR.length]});t.push({k:'cards',t:'復習カード（期日の分）'})}
+  else if(d===add(s.exam,-1)){ph=2;t.push({k:'eve',t:'新しいことはやらず、間違いノートと復習カードの見直しだけ'});t.push({k:'bag',t:'持ち物準備：本人確認書類・電卓'})}
   else{ph=2;t.push({k:'fn',t:FN[fi++%FN.length]});t.push({k:'cards',t:'復習カード（期日の分）'})}
+  if(d===add(s.exam,-9))t.push({k:'chk',t:'模擬試験が60点未満なら、残りの日は第3問と仕訳に集中する'});
   out.push({d,ph,t});
  });
- out.push({d:s.exam,ph:3,t:[{k:'exam',t:'試験本番。電卓・受験票・身分証を確認'}]});
+ out.push({d:s.exam,ph:3,t:[{k:'exam',t:'試験本番（12:00〜12:15に会場着）。本人確認書類・電卓'}]});
  return out;
 }
 const isDone=(d,k)=>(S.done[d]||[]).includes(k);
