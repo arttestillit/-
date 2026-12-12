@@ -7,8 +7,8 @@ const require=createRequire(import.meta.url)
 const { chromium, devices }=require('playwright')
 const axeSrc=readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
 mkdirSync('e2e/shots',{recursive:true})
-const srv=spawn('npx',['vite','preview','--port','4173','--strictPort'],{stdio:'pipe'})
-await new Promise(r=>srv.stdout.on('data',d=>/4173/.test(d)&&r()))
+const srv=spawn('npx',['vite','preview','--port','4173','--strictPort'],{stdio:'pipe',env:{...process.env,NO_COLOR:'1'}})
+await new Promise(r=>srv.stdout.on('data',d=>/Local/.test(d)&&r()))
 const URL='http://localhost:4173/'
 const browser=await chromium.launch()
 let fail=0
@@ -38,6 +38,16 @@ for(const scheme of ['light','dark']){
   // 復習セッション
   await page.goto(URL+'#review');await page.reload();await page.locator('main button').first().click();await page.waitForTimeout(200)
   await page.screenshot({path:`e2e/shots/${scheme}-review-run.png`})
+  // 仕訳入力 → 答え合わせ
+  await page.locator('main select').first().selectOption({index:1});await page.locator('main input').first().fill('10000')
+  await page.getByRole('button',{name:'答え合わせ'}).click();await page.waitForTimeout(150)
+  await page.screenshot({path:`e2e/shots/${scheme}-review-checked.png`,fullPage:true})
+  if(scheme==='light'){await page.addScriptTag({content:axeSrc});const r=await page.evaluate(async()=>(await window.axe.run(document,{runOnly:['wcag2a','wcag2aa']})).violations.map(x=>`${x.id} ${x.nodes[0].target}`));if(r.length){fail++;console.log('axe review',r)}}
+  // 4択：決算整理の章を出して文章問題まで進める
+  await page.goto(URL+'#review');await page.reload();await page.getByRole('button',{name:/決算整理/}).click()
+  for(let i=0;i<20&&!(await page.$('[aria-label=選択肢]'));i++){await page.getByRole('button',{name:'わからない'}).click();await page.getByRole('button',{name:/× 次へ/}).click()}
+  await page.locator('[aria-label=選択肢] button').nth(1).click();await page.waitForTimeout(150)
+  await page.screenshot({path:`e2e/shots/${scheme}-review-choice.png`,fullPage:true})
   if(errs.length){fail++;console.log('errors',scheme,errs)}
   await ctx.close()
 }

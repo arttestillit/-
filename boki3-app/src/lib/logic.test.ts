@@ -67,3 +67,26 @@ describe('mockRange',()=>{
   it('低い点に合わせて下限が下がる',()=>expect(mockRange([42,70])).toEqual({lo:30,hi:100}))
   it('高い点だけでも合格線60は見える',()=>expect(mockRange([90,95]).lo).toBeLessThan(60))
 })
+
+import { accountOptions, checkJournal, choiceOptions, parseAmt } from './answer'
+import { Q } from '../data/content'
+describe('解答の入力と採点',()=>{
+  const q02=Q.find(x=>x.id==='q02')!
+  it('勘定科目の選択肢に正解がすべて入り、毎回同じ並び',()=>{
+    const o=accountOptions(q02)
+    expect(o.length).toBe(8)
+    expect(['売掛金','発送費','売上','現金'].every(a=>o.includes(a))).toBe(true)
+    expect(accountOptions(q02)).toEqual(o)
+  })
+  it('金額はカンマや円記号があっても読める',()=>expect(parseAmt('¥80,000')).toBe(80000))
+  it('行の順番が違っても正解',()=>{
+    expect(checkJournal(q02,[{a:'発送費',m:'2000'},{a:'売掛金',m:'80,000'},{a:'',m:''}],[{a:'現金',m:'2000'},{a:'売上',m:'80000'}]).ok).toBe(true)
+  })
+  it('金額や科目が違えば不正解・どちら側かも分かる',()=>{
+    const r=checkJournal(q02,[{a:'売掛金',m:'82000'}],[{a:'売上',m:'80000'},{a:'現金',m:'2000'}])
+    expect(r).toEqual({ok:false,dr:false,cr:true})
+  })
+  it('文章問題はすべて4択',()=>{
+    Q.filter(x=>!x.dr).forEach(x=>expect(choiceOptions(x)?.length).toBe(4))
+  })
+})
