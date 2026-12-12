@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+/* ===== デザイントークン =====
+   色は「意味」で名前を付ける。赤(danger)は 遅れ・60点未満・試験日 だけに使う。 */
+:root{
+  color-scheme:light dark;
+  --c-bg:light-dark(#ffffff,#10191e);
+  --c-ink:light-dark(#121212,#e8eef1);
+  --c-mute:light-dark(#5a6268,#9fb0b9);
+  --c-sub:light-dark(#3d4a51,#b7c6ce);
+  --c-danger:light-dark(#e3120b,#ff5a4f);
+  --c-danger-text:light-dark(#b00e08,#ff8a82);
+  --c-progress:light-dark(#2e6f8e,#5fa3c4);
+  --c-success:light-dark(#1f7a4d,#3fae74);
+  --c-success-bg:light-dark(#e7f3ec,#12291e);
+  --c-success-text:light-dark(#155c39,#8fe0b4);
+  --c-surface:light-dark(#e3ecf0,#1a2830);
+  --c-pale:light-dark(#c9d6dd,#2e4250);
+  --c-rule:light-dark(#d5dde1,#2b3b44);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+
+@theme inline{
+  --color-bg:var(--c-bg);
+  --color-ink:var(--c-ink);
+  --color-mute:var(--c-mute);
+  --color-sub:var(--c-sub);
+  --color-danger:var(--c-danger);
+  --color-danger-text:var(--c-danger-text);
+  --color-progress:var(--c-progress);
+  --color-success:var(--c-success);
+  --color-success-bg:var(--c-success-bg);
+  --color-success-text:var(--c-success-text);
+  --color-surface:var(--c-surface);
+  --color-pale:var(--c-pale);
+  --color-rule:var(--c-rule);
+  --font-sans:Inter,"Noto Sans JP",system-ui,sans-serif;
+  --font-display:"Source Serif 4","Noto Serif JP","Noto Sans JP",serif;
+  /* 文字サイズは5段階 */
+  --text-hero:60px;
+  --text-hero--line-height:1;
+  --text-title:24px;
+  --text-title--line-height:1.15;
+  --text-body:16px;
+  --text-body--line-height:1.55;
+  --text-note:13px;
+  --text-note--line-height:1.45;
+  --text-label:12px;
+  --text-label--line-height:1.3;
+}
+
+@layer base{
+  *{min-width:0}
+  html,body{background:var(--c-bg)}
+  body{margin:0;color:var(--c-ink);font:16px/1.55 var(--font-sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid var(--c-progress);outline-offset:2px}
+  input,select,textarea{font:inherit;font-size:16px;min-height:48px;padding:8px 10px;border:1px solid var(--c-mute);background:var(--c-bg);color:var(--c-ink);width:100%;border-radius:0}
+  textarea{min-height:96px;resize:vertical}
+  a{color:var(--c-progress)}
+}
+
+/* ===== 繰り返し使う部品（押せる場所は高さ48px以上） ===== */
+@layer components{
+  .btn{font:inherit;font-size:16px;font-weight:700;min-height:48px;padding:8px 16px;border:2px solid var(--c-ink);background:var(--c-bg);color:var(--c-ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn-ink{background:var(--c-ink);color:var(--c-bg)}
+  .btn-danger{background:var(--c-danger);border-color:var(--c-danger);color:#fff}
+  .btn-sm{min-height:44px;padding:4px 12px;font-size:15px}
+  .btn-link{border:0;background:none;color:var(--c-progress);padding:0;min-height:44px;justify-content:flex-start}
+  .field-label{display:block;font-size:14px;color:var(--c-mute);margin:12px 0 4px}
+  .panel{background:var(--c-surface);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .boxed{border:2px solid var(--c-ink);padding:16px}
+  .chip{display:inline-block;font-size:13px;padding:2px 8px;background:var(--c-surface);color:var(--c-ink)}
+  .task{display:flex;gap:12px;align-items:flex-start;min-height:56px;padding:12px 0;border-top:1px solid var(--c-rule);cursor:pointer}
+  .task input{width:26px;height:26px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--c-danger)}
+  .task.done .task-text{color:var(--c-mute);text-decoration:line-through}
+  .stat{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1}
+  .stat small{font:400 13px var(--font-sans);color:var(--c-mute);margin-left:3px}
+  .swipe{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-right:-20px;padding-right:20px;scrollbar-width:none}
+  .swipe::-webkit-scrollbar{display:none}
+  .swipe>*{flex:none;width:82%;scroll-snap-align:start}
+  .je{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+  .je th{background:var(--c-surface);text-align:left;padding:8px 6px}
+  .je td{padding:8px 6px;border-bottom:1px solid var(--c-rule)}
+  .je .n{text-align:right;white-space:nowrap}
+}
+
+.app{max-width:480px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.safe-top{padding-top:max(18px,env(safe-area-inset-top))}
+.tabbar{padding-bottom:env(safe-area-inset-bottom)}
+.dock{bottom:calc(68px + env(safe-area-inset-bottom))}
+.fab{bottom:calc(84px + env(safe-area-inset-bottom));right:max(20px,calc(50vw - 220px))}
+.sheet-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:no-preference){
+  .fab{transition:width .2s,height .2s}
+  .swipe-card{transition:transform .15s}
+  .meter{transition:width .3s}
+}
