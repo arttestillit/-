@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ワードウルフ</title>
+<meta name="claude:search" content="小学生向けのワードウルフ。1台のスマホを回して遊ぶ、3〜40人用のパーティーゲーム。自分の言葉を絵とふりがなつきで見て、話し合い、言葉がちがうウルフを1人選んで当てる。オレンジとクリーム色の大きなボタンの画面。word wolf party game.">
 <style>
 :root{
   --bg:#fff8ec;--card:#ffffff;--text:#2b2a33;--muted:#6b6878;--border:#ecdcc4;
@@ -83,8 +84,7 @@ input[type=text].bad{border-color:var(--warn);background:color-mix(in srgb,var(-
 .bar > div{height:100%;background:var(--primary);transition:width .25s linear}
 .players{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .players button{background:var(--chip);color:var(--text);border:3px solid var(--border);font-size:1.1rem;padding:12px 8px;overflow-wrap:anywhere;min-height:64px}
-.players button.sel,.none.sel{border-color:var(--primary);background:var(--secondary)}
-.none{width:100%;background:var(--chip);color:var(--text);border:3px dashed var(--border);margin-top:10px;min-height:64px}
+.players button.sel{border-color:var(--primary);background:var(--secondary)}
 .tag{display:inline-block;padding:2px 12px;border-radius:999px;color:#fff;font-weight:800;font-size:.95rem;overflow-wrap:anywhere}
 .tag.c{background:var(--citizen)}.tag.w{background:var(--wolf)}
 .list{list-style:none;padding:0;margin:0}
@@ -103,7 +103,7 @@ input[type=text].bad{border-color:var(--warn);background:color-mix(in srgb,var(-
 .wemoji{font-size:5.5rem;text-align:center;line-height:1.25;margin-top:4px;padding-inline:.15em;font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif}
 .wolfrow{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;margin:6px 0 2px;line-height:1.2}
 .win{font-size:2rem;font-weight:800;text-align:center}
-.win.c{color:var(--citizen)}.win.w{color:var(--wolf)}.win.d{color:var(--muted)}
+.win.c{color:var(--citizen)}.win.w{color:var(--wolf)}
 .tdisp{font-size:3rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
 .tgrid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .tgrid4 button{padding:0;background:var(--secondary);color:var(--secondary-text);font-size:1.05rem}
@@ -553,8 +553,9 @@ const S = {
   scores: {},
   game: null,
 };
-S.wolves = Math.min(S.wolves, S.count);
-S.wolvesRandom = !!store.get("wolvesRandom", false);
+// ウルフは いつも 半分より少ない（多数派＝みんな、少数派＝ウルフ）
+const maxWolves = () => Math.max(1, Math.floor((S.count - 1) / 2));
+S.wolves = clamp(S.wolves, 1, maxWolves());
 const app = document.getElementById("app");
 const $ = s => document.getElementById(s);
 
@@ -624,23 +625,20 @@ function validateNames(){
 }
 function setCount(n){
   S.count = clamp(n, MIN_P, MAX_P); store.set("count", S.count);
-  if(S.wolves > S.count){ S.wolves = S.count; store.set("wolves", S.wolves); }
+  if(S.wolves > maxWolves()){ S.wolves = maxWolves(); store.set("wolves", S.wolves); }
   const num = $("cnum"); if(num) num.innerHTML = nin(S.count);
   const r = $("cRange"); if(r) r.value = S.count;
   const nl = $("namesList"); if(nl) nl.innerHTML = namesHtml();
 }
 function setWolves(n){
-  S.wolves = clamp(n, 0, S.count); store.set("wolves", S.wolves);
+  S.wolves = clamp(n, 1, maxWolves()); store.set("wolves", S.wolves);
   const w = $("wnum"); if(w) w.innerHTML = nin(S.wolves);
   const r = $("wRange"); if(r) r.value = S.wolves;
   const h = $("whint"); if(h) h.innerHTML = R(wolfHint());
 }
-const wolfHint = () => S.wolvesRandom
-  ? `ウルフの数{かず}は、ゲームが終{お}わるまでひみつ！<br>ウルフになる人{ひと}は、だいたい${nin(3)}に${nin(1)}。数{かず}は毎回{まいかい}ちがって、${nin(0)}もあるかも…？`
-  : S.wolves === 0 ? "ウルフがいないゲーム！みんな同{おな}じ言葉{ことば}だよ。「いない」を見{み}ぬけるかな？"
-  : S.wolves >= S.count ? "全員{ぜんいん}がウルフ！みんな同{おな}じ言葉{ことば}だよ。"
-  : S.wolves > 1 ? "ウルフが何人{なんにん}かいるよ！ウルフ同士{どうし}は、だれかわからないよ。"
-  : `ウルフは${nin(1)}。ふつうのルールだよ。`;
+const wolfHint = () => S.wolves === 1
+  ? `ウルフは${nin(1)}。いちばんふつうのルールだよ。`
+  : `ウルフは${nin(S.wolves)}。だれか${nin(1)}でも当{あ}てたら、みんなの勝{か}ち！`;
 function setSecs(n){
   S.secs = clamp(n, MIN_S, MAX_S); store.set("secs", S.secs);
   const d = $("tdisp"); if(d) d.textContent = fmtClock(S.secs);
@@ -658,25 +656,15 @@ function startGame(){
   lastPairKey = pick.pair.join("/");
   const flip = Math.random() < .5;
   const names = S.names.slice(0, S.count).map(n => n.trim());
-  const wolfIdx = S.wolvesRandom
-    ? names.map((_,i)=>i).filter(() => Math.random() < 1/3)
-    : shuffle(names.map((_,i)=>i)).slice(0, clamp(S.wolves, 0, names.length));
-  const wolves = wolfIdx.length;
+  const wolfIdx = shuffle(names.map((_,i)=>i)).slice(0, clamp(S.wolves, 1, maxWolves()));
   S.game = { names, theme:pick.theme, wolfIdx,
     citizenWord: flip ? pick.pair[1] : pick.pair[0], wolfWord: flip ? pick.pair[0] : pick.pair[1],
-    turn:0, shown:false, picks:[], none:false, multi: S.wolvesRandom || wolves > 1, revealed:false, reversal:null, scored:false, more:false };
+    turn:0, shown:false, pick:null, revealed:false, reversal:null, scored:false, more:false };
   names.forEach(n => { if(!(n in S.scores)) S.scores[n] = 0; });
   go("pass");
 }
 
-function outcome(g){
-  const W = g.wolfIdx.length, N = g.names.length;
-  if(W === N) return "allwolf";
-  if(g.none) return W === 0 ? "nowolf-right" : "missed-none";
-  if(W === 0) return "nowolf-wrong";
-  const hit = g.picks.filter(i => g.wolfIdx.includes(i)).length;
-  return hit * 3 >= g.picks.length ? "caught" : "missed";
-}
+const isCaught = g => g.wolfIdx.includes(g.pick);
 
 // ---------- 画面 ----------
 const screens = {
@@ -701,10 +689,9 @@ rules(){
       <li>スマホを順番{じゅんばん}に回{まわ}して、自分{じぶん}の<b>言葉{ことば}</b>を覚{おぼ}えるよ。ほかの人{ひと}に見{み}せちゃダメ！</li>
       <li>みんなは同{おな}じ言葉{ことば}。でも<b>ウルフ</b>だけ、少{すこ}しちがう言葉{ことば}だよ。<br>（例{れい}：みんな「犬{いぬ}」、ウルフ「ねこ」）</li>
       <li>言葉{ことば}をそのまま言{い}わないで、ヒントを出{だ}し合{あ}って話{はな}そう。<br>「どこにいる？」「好{す}き？」「何色{なにいろ}？」など</li>
-      <li>時間{じかん}が来{き}たら、せーので「ウルフだと思{おも}う人{ひと}」を指{ゆび}さそう！</li>
-      <li>ウルフを見{み}つけたら <span class="tag c">みんなの勝{か}ち</span><br>まちがえたら <span class="tag w">ウルフの勝{か}ち</span><br>ウルフが何人{なんにん}かいるときは、選{えら}んだ人{ひと}の中{なか}にウルフが3分{ぶん}の1以上{いじょう}いれば、みんなの勝{か}ちだよ。</li>
+      <li>時間{じかん}が来{き}たら、せーので「ウルフだと思{おも}う人{ひと}」を指{ゆび}さそう！いちばん多{おお}く指{ゆび}さされた人{ひと}を調{しら}べるよ。</li>
+      <li>ウルフを見{み}つけたら <span class="tag c">みんなの勝{か}ち</span><br>まちがえたら <span class="tag w">ウルフの勝{か}ち</span></li>
       <li>見{み}つかったウルフは、みんなの言葉{ことば}を当{あ}てたら<b>ぎゃくてん勝{が}ち</b>！</li>
-      <li>ウルフの数{かず}は${nin(0)}から全員{ぜんいん}まで選{えら}べるよ。${nin(0)}のときは「ウルフはいない」を選{えら}ぼう！<br>「ランダム」にすると、数{かず}は最後{さいご}までひみつだよ。</li>
     </ol>
   </div>
   <div class="card">
@@ -771,17 +758,13 @@ settings(){
   </div>
   <div class="card">
     <div class="label">ウルフの数{かず}</div>
-    <div class="chips" style="margin-bottom:12px">
-      <button class="chip ${S.wolvesRandom?"":"on"}" data-act="wmode" data-v="fixed">数{かず}を決{き}める</button>
-      <button class="chip ${S.wolvesRandom?"on":""}" data-act="wmode" data-v="random">🎲 ランダム</button>
-    </div>
-    ${S.wolvesRandom ? "" : `<div class="stepper">
+    <div class="stepper">
       <button data-act="wolves" data-d="-1" aria-label="へらす">−</button>
       <div class="num" id="wnum">${nin(S.wolves)}</div>
       <button data-act="wolves" data-d="1" aria-label="ふやす">＋</button>
     </div>
-    <input type="range" id="wRange" data-range="wolves" min="0" max="${S.count}" value="${S.wolves}" aria-label="ウルフの数">
-    <p class="sub">${nin(0)}〜${nin(S.count)}（遊{あそ}ぶ人{ひと}全員{ぜんいん}まで）</p>`}
+    ${maxWolves() > 1 ? `<input type="range" id="wRange" data-range="wolves" min="1" max="${maxWolves()}" value="${S.wolves}" aria-label="ウルフの数">
+    <p class="sub">${nin(1)}〜${nin(maxWolves())}</p>` : `<p class="sub">${nin(5)}以上{いじょう}で遊{あそ}ぶと、ふやせるよ</p>`}
     <p class="hint" id="whint">${wolfHint()}</p>
   </div>
   <div class="bottom row">
@@ -836,6 +819,7 @@ ready(){
   <h2>みんな言葉{ことば}を見{み}たね！</h2>
   <div class="card">
     <p class="center">お題{だい}の種類{しゅるい}：<b>${g.theme===CUSTOM?"自分{じぶん}で作{つく}ったお題{だい}":THEMES[g.theme].label}</b></p>
+    <p class="center">ウルフの数{かず}：<b>${nin(g.wolfIdx.length)}</b></p>
     <p class="hint" style="margin-top:10px">言葉{ことば}をそのまま言{い}うのはナシ！<br>「好{す}き？」「どこで見{み}る？」などヒントで話{はな}そう</p>
   </div>
   <div class="bottom"><button class="btn" data-act="talk">⏱️ 話{はな}し合{あ}いスタート（${fmtWord(S.secs)}）</button></div>`;
@@ -865,66 +849,48 @@ vote(){
   return `
   <div class="emoji">👉</div>
   <h2>せーので指{ゆび}さそう！</h2>
-  ${g.multi
-    ? `<p class="center">「ウルフだと思{おも}う人{ひと}」をみんなで話{はな}し合{あ}って、<b>全員{ぜんいん}</b>タッチしてね！<br>もう一度{いちど}タッチすると取{と}り消{け}せるよ。<br>選{えら}んだ人{ひと}の中{なか}に、ウルフが3分{ぶん}の1以上{いじょう}いたら、みんなの勝{か}ち！</p>`
-    : `<p class="center">「ウルフだと思{おも}う人{ひと}」をみんなでいっしょに指{ゆび}さして、いちばん多{おお}かった人{ひと}をタッチ！</p>`}
+  <p class="center">「ウルフだと思{おも}う人{ひと}」をみんなでいっしょに指{ゆび}さして、いちばん多{おお}かった人{ひと}をタッチ！</p>
   <div class="players" style="margin-top:12px">
-    ${g.names.map((n,i)=>`<button data-act="accuse" data-i="${i}" class="${g.picks.includes(i)?"sel":""}" aria-pressed="${g.picks.includes(i)}">${esc(n)}</button>`).join("")}
+    ${g.names.map((n,i)=>`<button data-act="accuse" data-i="${i}" class="${g.pick===i?"sel":""}" aria-pressed="${g.pick===i}">${esc(n)}</button>`).join("")}
   </div>
-  <button class="none ${g.none?"sel":""}" aria-pressed="${g.none}" data-act="accuse" data-i="-1">🙅 ウルフはいないと思{おも}う</button>
-  ${g.multi ? `<p class="sub" style="margin-top:10px">選{えら}んだ人{ひと}：${nin(g.picks.length)}</p>`
-    : `<p class="sub" style="margin-top:10px">同{おな}じ数{かず}のときは、その人{ひと}たちでもう一度{いちど}指{ゆび}さそう</p>`}
-  <div class="bottom"><button class="btn" data-act="judge" ${g.picks.length===0 && !g.none ? "disabled":""}>結果{けっか}発表{はっぴょう}！</button></div>`;
+  <p class="sub" style="margin-top:10px">同{おな}じ数{かず}のときは、その人{ひと}たちでもう一度{いちど}指{ゆび}さそう</p>
+  <div class="bottom"><button class="btn" data-act="judge" ${g.pick===null ? "disabled":""}>結果{けっか}発表{はっぴょう}！</button></div>`;
 },
 
 result(){
-  const g = S.game, kind = outcome(g);
-  const W0 = g.wolfIdx.length, hitIdx = g.picks.filter(i => g.wolfIdx.includes(i)), hit = hitIdx.length;
-  const hitNames = hitIdx.map(i => esc(g.names[i])).join("、");
-  const accName = g.picks.map(i => esc(g.names[i])).join("、");
+  const g = S.game, caught = isCaught(g), accName = esc(g.names[g.pick]);
   if(!g.revealed){
     return `
-    <h2>${g.none ? "「ウルフはいない」" : accName+"は…"}</h2>
+    <h2>${accName}は…</h2>
     <div class="cover" style="padding:64px 16px">ドキドキ…</div>
     <div class="bottom"><button class="btn" data-act="reveal">開{あ}ける！</button></div>`;
   }
-  if(kind === "caught" && g.reversal === null){
+  if(caught && g.reversal === null){
     return `
     <div class="emoji">🐺</div>
     <div class="win w">ウルフだった！</div>
     <div class="card">
-      <p class="center"><b>${hitNames}</b>の言葉{ことば}は「<b>${esc(g.wolfWord)}</b>」</p>
-      <p class="hint" style="margin-top:10px">🎯 ぎゃくてんチャンス！<br>${hitNames}、みんなの言葉{ことば}は何{なに}かわかるかな？声{こえ}に出{だ}して言{い}ってみよう！</p>
+      <p class="center"><b>${accName}</b>の言葉{ことば}は「<b>${esc(g.wolfWord)}</b>」</p>
+      <p class="hint" style="margin-top:10px">🎯 ぎゃくてんチャンス！<br>${accName}、みんなの言葉{ことば}は何{なに}かわかるかな？声{こえ}に出{だ}して言{い}ってみよう！</p>
     </div>
     <div class="bottom row">
       <button class="btn s2" data-act="rev" data-v="0">わからない</button>
       <button class="btn" data-act="rev" data-v="1">答{こた}えを見{み}る</button>
     </div>`;
   }
-  if(kind === "caught" && g.reversal === "check"){
+  if(caught && g.reversal === "check"){
     return `
     <h2>みんなの言葉{ことば}は…</h2>
     <div class="card">${wordEmoji(g.citizenWord) ? `<div class="wemoji" aria-hidden="true">${wordEmoji(g.citizenWord)}</div>` : ""}<div class="big">${esc(g.citizenWord)}</div></div>
-    <p class="center">${hitNames}の答{こた}えはあってた？</p>
+    <p class="center">${accName}の答{こた}えはあってた？</p>
     <div class="bottom row">
       <button class="btn s2" data-act="rev2" data-v="0">はずれ</button>
       <button class="btn" data-act="rev2" data-v="1">あたり！</button>
     </div>`;
   }
-  let res;
-  switch(kind){
-    case "caught": res = g.reversal===true
-      ? ["w","ウルフの勝{か}ち！","🐺🎉","ウルフがみんなの言葉{ことば}を当{あ}てた！ ぎゃくてん！"]
-      : ["c","みんなの勝{か}ち！","🙌🎉", g.picks.length === 1 ? "ウルフを見{み}つけたよ！" : `選{えら}んだ${nin(g.picks.length)}のうち、ウルフは${nin(hit)}！（3分{ぶん}の1以上{いじょう}でみんなの勝{か}ち）`]; break;
-    case "missed": {
-      res = ["w","ウルフの勝{か}ち！","🐺🎉", g.picks.length === 1 ? `${accName}はウルフじゃなかった！`
-        : hit === 0 ? "選{えら}んだ人{ひと}の中{なか}に、ウルフはいなかったよ！"
-        : `選{えら}んだ${nin(g.picks.length)}のうち、ウルフは${nin(hit)}だけ。3分{ぶん}の1に足{た}りなかったよ！`]; break; }
-    case "missed-none": res = ["w","ウルフの勝{か}ち！","🐺🎉","ほんとうはウルフがいたよ！"]; break;
-    case "nowolf-right": res = ["c","みんなの勝{か}ち！","🙌🎉","ウルフはいなかったよ！ せいかい！"]; break;
-    case "nowolf-wrong": res = ["d","引{ひ}き分{わ}け","😅",`${accName}はウルフじゃなかったよ。ほんとうはウルフはいなかったんだ`]; break;
-    default: res = ["d","全員{ぜんいん}ウルフ！","🐺🐺🐺","みんな同{おな}じ言葉{ことば}だったよ。引{ひ}き分{わ}け！"];
-  }
+  const res = !caught ? ["w","ウルフの勝{か}ち！","🐺🎉",`${accName}はウルフじゃなかった！`]
+    : g.reversal === true ? ["w","ウルフの勝{か}ち！","🐺🎉","ウルフがみんなの言葉{ことば}を当{あ}てた！ ぎゃくてん！"]
+    : ["c","みんなの勝{か}ち！","🙌🎉","ウルフを見{み}つけたよ！"];
   if(!g.scored){
     g.scored = true;
     g.names.forEach((n,i)=>{
@@ -934,21 +900,20 @@ result(){
     });
     beep(res[0]==="w"?440:880,.18,3); buzz([80,60,80]);
   }
-  const W = g.wolfIdx.length, N = g.names.length;
+  const W = g.wolfIdx.length;
   const ranking = g.names.map((n,i)=>[n,S.scores[n]||0,i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
   const shown = g.more ? ranking : ranking.slice(0,5);
   return `
   <div class="emoji">${res[2]}</div>
   <div class="win ${res[0]}">${res[1]}</div>
-  ${W>0 ? `<div class="wolfrow" role="img" aria-label="ウルフは${W}人" style="font-size:${W<=5?"2.8rem":W<=12?"2.1rem":"1.6rem"}">${"<span>🐺</span>".repeat(W)}</div>` : ""}
+  <div class="wolfrow" role="img" aria-label="ウルフは${W}人" style="font-size:${W<=5?"2.8rem":W<=12?"2.1rem":"1.6rem"}">${"<span>🐺</span>".repeat(W)}</div>
   <p class="center">${res[3]}</p>
   <div class="card">
-    ${W<N ? `<p class="center">みんなの言葉{ことば}<br><span class="tag c">${wordEmoji(g.citizenWord)} ${esc(g.citizenWord)}</span></p>` : ""}
-    ${W>0 ? `<p class="center">ウルフの言葉{ことば}<br><span class="tag w">${wordEmoji(g.wolfWord)} ${esc(g.wolfWord)}</span></p>` : ""}
+    <p class="center">みんなの言葉{ことば}<br><span class="tag c">${wordEmoji(g.citizenWord)} ${esc(g.citizenWord)}</span></p>
+    <p class="center">ウルフの言葉{ことば}<br><span class="tag w">${wordEmoji(g.wolfWord)} ${esc(g.wolfWord)}</span></p>
     <div class="label" style="margin-top:10px">🐺 ウルフは${nin(W)}だったよ</div>
-    ${W===0 ? `<p class="sub left">ウルフはいなかったよ</p>` :
-      `<ul class="list">${g.wolfIdx.slice().sort((a,b)=>a-b).map(i=>`<li><span>${esc(g.names[i])}</span><span class="tag w">ウルフ</span></li>`).join("")}</ul>
-       ${W<N?`<p class="sub left">ほかの人{ひと}はみんな仲間{なかま}</p>`:""}`}
+    <ul class="list">${g.wolfIdx.slice().sort((a,b)=>a-b).map(i=>`<li><span>${esc(g.names[i])}</span><span class="tag w">ウルフ</span></li>`).join("")}</ul>
+    <p class="sub left">ほかの人{ひと}はみんな仲間{なかま}</p>
   </div>
   <div class="card">
     <div class="label">🏆 ポイント</div>
@@ -1036,7 +1001,7 @@ app.addEventListener("click", e => {
     case "toCustom": go("custom"); break;
     case "count": setCount(S.count + +b.dataset.d); break;
     case "wolves": setWolves(S.wolves + +b.dataset.d); break;
-    case "wmode": S.wolvesRandom = b.dataset.v === "random"; store.set("wolvesRandom", S.wolvesRandom); render(); break;
+
     case "secs": setSecs(S.secs + +b.dataset.d); break;
     case "secsSet": setSecs(+b.dataset.v); break;
     case "theme": {
@@ -1064,15 +1029,7 @@ app.addEventListener("click", e => {
       b.innerHTML = R(g.paused ? "▶ 続{つづ}ける" : "⏸ 止{と}める"); break;
     case "plus": g.left += 30; g.total = Math.max(g.total, g.left); g.endAt = Date.now() + g.left*1000; paintTimer(); break;
     case "toVote": go("vote"); break;
-    case "accuse": {
-      const i = +b.dataset.i;
-      if(i === -1){ g.none = !g.none; if(g.none) g.picks = []; }
-      else {
-        g.none = false;
-        if(!g.multi) g.picks = [i];
-        else g.picks = g.picks.includes(i) ? g.picks.filter(x => x !== i) : [...g.picks, i];
-      }
-      render(); break; }
+    case "accuse": g.pick = +b.dataset.i; render(); break;
     case "judge": g.revealed = false; go("result"); break;
     case "reveal": g.revealed = true; beep(600,.12,2); render(); window.scrollTo(0,0); break;
     case "rev": g.reversal = b.dataset.v === "1" ? "check" : false; render(); break;
